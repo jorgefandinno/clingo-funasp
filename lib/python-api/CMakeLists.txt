@@ -92,7 +92,7 @@ set_target_properties(pyclingo PROPERTIES
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
 potassco_target_properties(TARGETS pyclingo FOLDER lib SUBDIR python)
-set_target_properties(pyclingo PROPERTIES OUTPUT_NAME "clingo")
+set_target_properties(pyclingo PROPERTIES OUTPUT_NAME "clingo_funasp")
 target_link_libraries(pyclingo PRIVATE clingo clingo-python-objects)
 potassco_version_script(pyclingo "${CLINGO_SOURCE_DIR}/cmake/pyclingo.map")
 if(DEFINED SKBUILD OR CLINGO_INSTALL)
@@ -109,7 +109,7 @@ if(DEFINED SKBUILD OR CLINGO_INSTALL)
     add_custom_target(pyclingo-stubs ALL DEPENDS "${stubs_dir}.stamp")
 endif()
 if(DEFINED SKBUILD)
-    install(DIRECTORY "${stubs_dir}/" DESTINATION clingo-stubs)
+    install(DIRECTORY "${stubs_dir}/" DESTINATION clingo_funasp-stubs)
     install(TARGETS pyclingo LIBRARY DESTINATION ".")
     if(CLINGO_BUILD_SHARED AND UNIX AND NOT APPLE)
         set_target_properties(pyclingo
@@ -148,11 +148,11 @@ elseif(CLINGO_INSTALL)
         set_target_properties(pyclingo PROPERTIES INSTALL_RPATH "${pyclingo_rpath}")
     endif()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/INSTALLER" "pip\n")
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/METADATA" "Metadata-Version: 1.1\nName: clingo\nVersion: ${CLINGO_VERSION}\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/METADATA" "Metadata-Version: 1.1\nName: clingo_funasp\nVersion: ${CLINGO_VERSION}\n")
     install(
         FILES "${CMAKE_CURRENT_BINARY_DIR}/INSTALLER" "${CMAKE_CURRENT_BINARY_DIR}/METADATA"
-        DESTINATION "${python_install_dir}/clingo-${CLINGO_VERSION}.dist-info")
-    install(DIRECTORY "${stubs_dir}/" DESTINATION "${python_install_dir}/clingo-stubs")
+        DESTINATION "${python_install_dir}/clingo_funasp-${CLINGO_VERSION}.dist-info")
+    install(DIRECTORY "${stubs_dir}/" DESTINATION "${python_install_dir}/clingo_funasp-stubs")
     install(TARGETS pyclingo LIBRARY DESTINATION "${python_install_dir}")
 endif()
 
