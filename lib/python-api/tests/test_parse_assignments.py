@@ -1,5 +1,7 @@
 import tempfile, os
 
+import pytest
+
 from clingo_funasp import core, ast
 from clingo_funasp.ast.statements import StatementProgram
 
@@ -86,9 +88,28 @@ class TestParseString():
         assert self.parse_string("#sum{ X : a := X : p(X)}.") == "#sum { X: Fa(X): p(X) }."
         assert self.parse_string("#sum{ X : a(b) := X : p(X)}.") == "#sum { X: Fa(b,X): p(X) }."
 
-    def test_showf(self):
-        assert self.parse_string("#showf a/0.") == "#show Fa/1. [true]"
-        assert self.parse_string("#showf a/1.") == "#show Fa/2. [true]"
+    def test_show_function(self):
+        assert self.parse_string("#show a\\0.") == "#show Fa/1."
+        assert self.parse_string("#show a\\1.") == "#show Fa/2."
+        assert self.parse_string("#show a\\2.") == "#show Fa/3."
+        assert self.parse_string("#show a\\1. [true]") == "#show Fa/2."
+        assert self.parse_string("#show a\\1. [false]") == "#show Fa/2. [false]"
+
+    def test_show_predicate(self):
+        assert self.parse_string("#show a/0.") == "#show a/0."
+        assert self.parse_string("#show a/1.") == "#show a/1."
+
+    def test_show_modulo_term(self):
+        # Only `name\number.` is a function signature; other uses of `\`
+        # remain modulo terms.
+        assert self.parse_string("#show a\\1: b.") == "#show a\\1: b."
+        assert self.parse_string("#show X\\2: p(X).") == "#show X\\2: p(X)."
+        # Functions cannot be classically negated.
+        assert self.parse_string("#show -a\\1.") == "#show -a\\1: ."
+
+    def test_showf_removed(self):
+        with pytest.raises(RuntimeError):
+            self.parse_string("#showf a/1.")
 
     def test_pool(self):
         assert self.parse_string("p(b;c).") == "p(b;c)."
@@ -122,9 +143,9 @@ class TestParseString():
     def test_file_string_assignments_in_aggregates_and_pools(self):
         assert self.parse_with_file("#sum{ X : a(b;c) := X : p(X)}.") == "#sum { X: Fa(b,X;c,X): p(X) }."
 
-    def test_file_showf(self):
-        assert self.parse_with_file("#showf a/0.") == "#show Fa/1. [true]"
-        assert self.parse_with_file("#showf a/1.") == "#show Fa/2. [true]"
+    def test_file_show_function(self):
+        assert self.parse_with_file("#show a\\0.") == "#show Fa/1."
+        assert self.parse_with_file("#show a\\1.") == "#show Fa/2."
 
     def test_pool_with_file(self):
         assert self.parse_with_file("p(b;c).") == "p(b;c)."
