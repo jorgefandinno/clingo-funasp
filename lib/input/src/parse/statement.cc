@@ -103,7 +103,11 @@ auto parse_opt_elem(ParserState &state) -> std::optional<OptimizeElement> {
 }
 
 //! Check if the term captures a signature.
-auto check_term_sig(Term const &term) -> std::optional<std::tuple<bool, String, int>> {
+//!
+//! Predicate signatures use division (`p/1`) and function signatures use
+//! modulo (`f\1`), which is selected by passing BinaryOperator::mod.
+auto check_term_sig(Term const &term, BinaryOperator op = BinaryOperator::div)
+    -> std::optional<std::tuple<bool, String, int>> {
     auto get_name = [](Term const &x) -> std::optional<String> {
         if (auto const *y = std::get_if<TermSymbol>(&x)) {
             if (auto sym = y->value(); sym.type() == SymbolType::function && sym.args().empty()) {
@@ -119,8 +123,8 @@ auto check_term_sig(Term const &term) -> std::optional<std::tuple<bool, String, 
 
         return std::nullopt;
     };
-    auto get_bin = [](Term const &x) -> TermBinary const * {
-        if (auto const *y = std::get_if<TermBinary>(&x); y && (y->op() == BinaryOperator::div)) {
+    auto get_bin = [op](Term const &x) -> TermBinary const * {
+        if (auto const *y = std::get_if<TermBinary>(&x); y && (y->op() == op)) {
             return y;
         }
 
@@ -171,11 +175,28 @@ auto parse_show(ParserState &state) -> std::optional<Stm> {
         return state.expected<std::nullopt>(TokenType::dot, TokenType::colon);
     }
     state.finish_stm(loc);
+    auto is_fun = false;
     auto res = check_term_sig(*term);
+    if (!res) {
+        // A function signature f\n is shown as the predicate Ff/(n+1).
+        // Functions cannot be classically negated, so -f\n is no
+        // signature and remains a term.
+        res = check_term_sig(*term, BinaryOperator::mod);
+        if (res && std::get<0>(*res)) {
+            res = std::nullopt;
+        }
+        is_fun = res.has_value();
+    }
     if (!res) {
         return StmShow{loc, *std::move(term), {}};
     }
     auto [sign, name, arity] = *std::move(res);
+    if (is_fun) {
+        std::string name_str = "F";
+        name_str += name.view();
+        name = state.store().string_ref(name_str);
+        arity += 1;
+    }
     auto value = true;
     if (state.branch(TokenType::lbrack)) {
         if (!state.expect(TokenType::id)) {
@@ -193,49 +214,6 @@ auto parse_show(ParserState &state) -> std::optional<Stm> {
         }
     }
     return StmShowSig{loc, name, sign, arity, value};
-}
-
-//! Parse a showf statement.
-auto parse_showf(ParserState &state) -> std::optional<Stm> {
-    assert(state.token() == TokenType::showf);
-    auto loc = state.loc();
-    state.consume();
-    if (auto term = parse_term(state)) {
-        if (state.token() == TokenType::dot) {
-            state.mark_stms();
-            loc += state.cursor_pos();
-            if (auto res = check_term_sig(*term)) {
-                state.consume();
-                auto [sign, name, arity] = *std::move(res);
-                auto value = true;
-                if (state.branch(TokenType::lbrack)) {
-                    if (!state.expect(TokenType::id)) {
-                        return std::nullopt;
-                    }
-                    auto id = state.str();
-                    if (id == "false") {
-                        value = false;
-                    } else if (id != "true") {
-                        return state.expected<std::nullopt>("true", "false");
-                    }
-                    state.consume();
-                    if (!state.expect(TokenType::rbrack)) {
-                        return std::nullopt;
-                    }
-                    loc += state.cursor_pos();
-                    state.mark_stms();
-                    state.consume();
-                }
-                std::string name_str = "F"; name_str += name.view();
-                name = state.store().string_ref(name_str);
-                return StmShowSig{loc, name, sign, arity + 1, value};
-            }
-            state.expected<std::nullopt>("<signature>");
-            state.consume();
-            return std::nullopt;
-        }
-    }
-    return std::nullopt;
 }
 
 //! Parse an optimize statement.
@@ -870,9 +848,6 @@ auto parse_statement(ParserState &state) -> std::optional<Stm> {
         }
         case TokenType::show: {
             return parse_show(state);
-        }
-        case TokenType::showf: {
-            return parse_showf(state);
         }
         case TokenType::const_: {
             return parse_const(state);
