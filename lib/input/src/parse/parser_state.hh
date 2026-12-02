@@ -73,7 +73,6 @@ enum class TokenType : uint8_t {
     script_end,
     sem,
     show,
-    showf,
     slash,
     sort,
     star,
