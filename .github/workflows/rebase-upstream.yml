@@ -10,10 +10,13 @@ name: Rebase on upstream
 # fine-grained personal access token for this repository with
 # "Contents: read and write" and "Workflows: read and write", and store it as
 # the repository secret REBASE_TOKEN. Pushes made with it also trigger CI.
+#
+# When a step fails, it opens an issue (or comments on the open one) with the
+# failed step and the end of its output.
 
 on:
   schedule:
-    - cron: "0 0 * * 1" # every Monday at 00:00 UTC
+    - cron: "0 0 * * 6" # every Saturday at 00:00 UTC (krr-uno/funasp polls PyPI afterwards)
   workflow_dispatch:
     inputs:
       branch:
@@ -40,6 +43,7 @@ on:
 permissions:
   contents: write
   actions: write # to trigger the PyPI workflow
+  issues: write # to report failures
 
 concurrency:
   group: rebase-upstream
@@ -80,7 +84,7 @@ jobs:
 
           OLD_SHA=$(git rev-parse HEAD)
           echo "old_sha=$OLD_SHA" >> "$GITHUB_OUTPUT"
-          ./rebase.sh
+          ./rebase.sh 2>&1 | tee "$RUNNER_TEMP/rebase.log"
           NEW_SHA=$(git rev-parse HEAD)
           echo "new_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
 
@@ -145,7 +149,7 @@ jobs:
         if: steps.gate.outputs.test == 'true'
         # test_ground_cancel_repeated fails on Python 3.14 also in plain upstream
         # (upstream CI uses Python 3.12). Remove the exclusion once upstream fixes it.
-        run: ctest --test-dir build -C Release --output-on-failure -E test_ground_cancel_repeated
+        run: ctest --test-dir build -C Release --output-on-failure -E test_ground_cancel_repeated 2>&1 | tee "$RUNNER_TEMP/clingo-test.log"
 
       - name: Install clingo-funasp
         if: steps.gate.outputs.test == 'true'
@@ -182,8 +186,10 @@ jobs:
         if: steps.gate.outputs.test == 'true'
         working-directory: funasp-src
         run: |
-          python funasp examples/family.lp || { code=$?; [ "$code" -eq 10 ] || [ "$code" -eq 20 ] || [ "$code" -eq 30 ] || exit "$code"; }
-          nox -s typecheck slow_test
+          {
+            python funasp examples/family.lp || { code=$?; [ "$code" -eq 10 ] || [ "$code" -eq 20 ] || [ "$code" -eq 30 ] || exit "$code"; }
+            nox -s typecheck slow_test
+          } 2>&1 | tee "$RUNNER_TEMP/funasp-test.log"
 
       - name: Push
         if: steps.rebase.outputs.changed == 'true' && env.PUSH == 'true'
@@ -192,8 +198,22 @@ jobs:
         run: |
           # One-level backup of the previous state, then a push that fails
           # if someone else updated the branch while this job was running.
-          git push origin "+$OLD_SHA:refs/heads/backup/$BRANCH"
-          git push --force-with-lease="$BRANCH:$OLD_SHA" origin "HEAD:refs/heads/$BRANCH"
+          # GitHub sometimes rejects a push with a transient server error
+          # ("remote rejected ... (failed)"), so retry a few times. A push
+          # that went through despite an error is detected and not repeated.
+          push() {
+            local ref=$1 sha=$2
+            shift 2
+            for i in 1 2 3 4 5; do
+              [ "$(git ls-remote origin "$ref" | cut -f1)" = "$sha" ] && return 0
+              git push "$@" && return 0
+              echo "Push of $ref failed (attempt $i), retrying in 30s."
+              sleep 30
+            done
+            return 1
+          }
+          push "refs/heads/backup/$BRANCH" "$OLD_SHA" origin "+$OLD_SHA:refs/heads/backup/$BRANCH"
+          push "refs/heads/$BRANCH" "$(git rev-parse HEAD)" --force-with-lease="$BRANCH:$OLD_SHA" origin "HEAD:refs/heads/$BRANCH"
           echo "Pushed \`$BRANCH\`. Previous state kept in \`backup/$BRANCH\` ($OLD_SHA)." >> "$GITHUB_STEP_SUMMARY"
 
       # Runs cibw.yml on the commit just pushed. Its `wip` input selects
@@ -211,3 +231,38 @@ jobs:
       - name: Not pushed
         if: steps.rebase.outputs.changed == 'true' && env.PUSH != 'true'
         run: echo "All tests passed; not pushed (push input was false)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Rebase on upstream failed"
+          STEP=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | join(", ")' || true)
+          case "$STEP" in
+            Rebase) LOG=$RUNNER_TEMP/rebase.log ;;
+            "Test clingo"*) LOG=$RUNNER_TEMP/clingo-test.log ;;
+            "Test funasp") LOG=$RUNNER_TEMP/funasp-test.log ;;
+            *) LOG= ;;
+          esac
+          [ -n "$LOG" ] && [ -f "$LOG" ] || LOG=
+          {
+            echo "The ${{ github.event_name }} run on \`$BRANCH\` failed at **${STEP:-an unknown step}**: $RUN_URL"
+            if [ -n "$LOG" ]; then
+              echo
+              echo "Last lines of \`$(basename "$LOG")\`:"
+              echo
+              echo '```'
+              tail -n 150 "$LOG"
+              echo '```'
+            fi
+          } > "$RUNNER_TEMP/issue.md"
+          NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" \
+            --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
+          if [ -n "$NUMBER" ]; then
+            gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"
+          fi
