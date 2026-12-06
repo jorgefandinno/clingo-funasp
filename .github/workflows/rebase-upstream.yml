@@ -16,7 +16,7 @@ name: Rebase on upstream
 
 on:
   schedule:
-    - cron: "0 0 * * 6" # every Saturday at 00:00 UTC (krr-uno/funasp polls PyPI afterwards)
+    - cron: "0 0 * * 6" # every Saturday at 00:00 UTC
   workflow_dispatch:
     inputs:
       branch:
