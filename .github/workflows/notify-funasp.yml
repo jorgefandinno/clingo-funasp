@@ -1,0 +1,28 @@
+name: Notify funasp
+
+# After a successful PyPI workflow (cibw.yml), starts "Update clingo-funasp"
+# in krr-uno/funasp, which opens a release pull request there if PyPI has a
+# clingo-funasp build that funasp does not require yet. After a TestPyPI build
+# that run finds nothing new and stops.
+#
+# This is a separate file so that cibw.yml stays identical to upstream.
+# It needs the repository secret FUNASP_DISPATCH_TOKEN: a fine-grained personal
+# access token for krr-uno/funasp with "Actions: read and write".
+
+on:
+  workflow_run:
+    workflows: [PyPI]
+    types: [completed]
+  workflow_dispatch: # to test the token
+
+permissions: {}
+
+jobs:
+  notify:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start "Update clingo-funasp" in krr-uno/funasp
+        env:
+          GH_TOKEN: ${{ secrets.FUNASP_DISPATCH_TOKEN }}
+        run: gh workflow run update-clingo-funasp.yml --repo krr-uno/funasp --ref main
