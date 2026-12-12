@@ -10,9 +10,9 @@ default.
 
 import itertools
 
-from clingo import ast
-from clingo.control import Control
-from clingo.core import Library
+from clingo_funasp import ast
+from clingo_funasp.control import Control
+from clingo_funasp.core import Library
 
 VALUES: list[int | str] = [
     0,

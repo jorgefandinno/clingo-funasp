@@ -724,7 +724,7 @@ auto py_import_symbol(PyObject *module, PyObject *const *args, Py_ssize_t nargs)
     }
     auto *s = check_symbol(sym_obj, state->symbol_type);
     if (s == nullptr) {
-        PyErr_SetString(PyExc_TypeError, "expected clingo.symbol.Symbol");
+        PyErr_SetString(PyExc_TypeError, "expected clingo_funasp.symbol.Symbol");
         return nullptr;
     }
     clingo_symbol_t sym = 0;
@@ -857,7 +857,7 @@ auto py_symbol_slots = std::array{
 };
 
 auto py_symbol_spec = PyType_Spec{
-    "clingo.symbol.Symbol",
+    "clingo_funasp.symbol.Symbol",
     sizeof(PySymbolObject),
     0,
     Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION | Py_TPFLAGS_IMMUTABLETYPE,
@@ -943,7 +943,7 @@ void symbol_module_free(void *module) {
 
 PyModuleDef symbol_def = {
     PyModuleDef_HEAD_INIT,
-    "clingo.symbol",
+    "clingo_funasp.symbol",
     PyDoc_STR("Functions and classes for symbol manipulation."),
     static_cast<Py_ssize_t>(sizeof(SymbolModuleState)),
     symbol_module_methods.data(),
@@ -989,7 +989,7 @@ auto link_symbol(PyObject *mod) -> bool {
 }
 
 auto py_symbol_type() -> PyObject * {
-    auto mod = steal(PyImport_ImportModule("clingo.symbol"));
+    auto mod = steal(PyImport_ImportModule("clingo_funasp.symbol"));
     if (mod.get() == nullptr) {
         return nullptr;
     }
@@ -1024,7 +1024,7 @@ auto py_symbol_get(PyObject *type, uint64_t serial, PyObject *obj, clingo_symbol
     assert(type != nullptr && obj != nullptr && sym != nullptr);
     auto *s = check_symbol(obj, type);
     if (s == nullptr) {
-        PyErr_SetString(PyExc_TypeError, "expected clingo.symbol.Symbol");
+        PyErr_SetString(PyExc_TypeError, "expected clingo_funasp.symbol.Symbol");
         return false;
     }
     if (!py_library_check(serial, s->serial, "symbol")) {
