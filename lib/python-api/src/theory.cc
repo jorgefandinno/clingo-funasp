@@ -107,7 +107,7 @@ auto get_state_from_self(PyObject *self) -> TheoryModuleState * {
     return get_state(mod);
 }
 
-//! Get the clingo control object of a `clingo.control.Control` argument.
+//! Get the clingo control object of a `clingo_funasp.control.Control` argument.
 auto control_arg(PyObject *self, uint64_t serial, PyObject *obj) -> clingo_control_t * {
     auto *state = get_state_from_self(self);
     if (state == nullptr) {
@@ -116,7 +116,7 @@ auto control_arg(PyObject *self, uint64_t serial, PyObject *obj) -> clingo_contr
     return py_control_get(state->control_type, serial, obj);
 }
 
-//! Get the clingo library of a `clingo.core.Library` argument.
+//! Get the clingo library of a `clingo_funasp.core.Library` argument.
 auto library_arg(PyObject *self, PyObject *obj) -> clingo_lib_t * {
     auto *state = get_state_from_self(self);
     if (state == nullptr) {
@@ -125,7 +125,7 @@ auto library_arg(PyObject *self, PyObject *obj) -> clingo_lib_t * {
     return py_library_get(state->lib_type, obj);
 }
 
-//! Get the clingo logger of a `clingo.core.Logger` argument (nullptr for None).
+//! Get the clingo logger of a `clingo_funasp.core.Logger` argument (nullptr for None).
 //!
 //! The clingo logger is borrowed from the argument.
 auto logger_arg(PyObject *self, PyObject *obj, clingo_logger_t **log) -> bool {
@@ -288,7 +288,7 @@ auto py_theory_assignment_iter_slots = std::array{
 };
 
 auto py_theory_assignment_iter_spec = PyType_Spec{
-    "clingo.theory._TheoryAssignmentIter",
+    "clingo_funasp.theory._TheoryAssignmentIter",
     sizeof(PyTheoryAssignmentIterObject),
     0,
     Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC | Py_TPFLAGS_DISALLOW_INSTANTIATION,
@@ -975,7 +975,7 @@ auto py_theory_assignment_slots = std::array{
 };
 
 auto py_theory_assignment_spec = PyType_Spec{
-    "clingo.theory.TheoryAssignment",
+    "clingo_funasp.theory.TheoryAssignment",
     sizeof(PyTheoryAssignmentObject),
     0,
     Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC | Py_TPFLAGS_DISALLOW_INSTANTIATION,
@@ -1030,7 +1030,7 @@ auto py_theory_slots = std::array{
 };
 
 auto py_theory_spec = PyType_Spec{
-    "clingo.theory.Theory", sizeof(PyTheoryObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_theory_slots.data(),
+    "clingo_funasp.theory.Theory", sizeof(PyTheoryObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_theory_slots.data(),
 };
 
 auto theory_module_traverse(PyObject *module, visitproc visit, void *arg) -> int {
@@ -1075,7 +1075,7 @@ void theory_module_free(void *module) {
 
 PyModuleDef theory_def = {
     PyModuleDef_HEAD_INIT,
-    "clingo.theory",
+    "clingo_funasp.theory",
     PyDoc_STR("This module allows for using theories implemented in C from Python."),
     static_cast<Py_ssize_t>(sizeof(TheoryModuleState)),
     nullptr,
@@ -1088,7 +1088,7 @@ PyModuleDef theory_def = {
 } // namespace
 
 auto py_theory_type() -> PyObject * {
-    auto mod = steal(PyImport_ImportModule("clingo.theory"));
+    auto mod = steal(PyImport_ImportModule("clingo_funasp.theory"));
     if (mod.get() == nullptr) {
         return nullptr;
     }
@@ -1097,7 +1097,7 @@ auto py_theory_type() -> PyObject * {
         return nullptr;
     }
     if (state->theory_type == nullptr) {
-        PyErr_SetString(PyExc_RuntimeError, "clingo.theory module is not initialized");
+        PyErr_SetString(PyExc_RuntimeError, "clingo_funasp.theory module is not initialized");
         return nullptr;
     }
     return Py_NewRef(state->theory_type);
@@ -1105,7 +1105,7 @@ auto py_theory_type() -> PyObject * {
 
 auto py_theory_get(PyObject *type, uint64_t serial, PyObject *obj) -> clingo_theory_t const * {
     if (PyObject_TypeCheck(obj, reinterpret_cast<PyTypeObject *>(type)) == 0) {
-        PyErr_SetString(PyExc_TypeError, "expected clingo.theory.Theory");
+        PyErr_SetString(PyExc_TypeError, "expected clingo_funasp.theory.Theory");
         return nullptr;
     }
     auto *o = py_theory_check(obj);

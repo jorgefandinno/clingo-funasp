@@ -8,10 +8,10 @@
 
 namespace PyClingo {
 
-//! Get the `clingo.theory.Theory` type (new reference).
+//! Get the `clingo_funasp.theory.Theory` type (new reference).
 auto py_theory_type() -> PyObject *;
 
-//! Get the clingo theory of a `clingo.theory.Theory` object.
+//! Get the clingo theory of a `clingo_funasp.theory.Theory` object.
 //!
 //! The theory lives as long as the object. Returns nullptr with a Python error
 //! set if the object is not an initialized theory of the given type or if it
@@ -19,9 +19,9 @@ auto py_theory_type() -> PyObject *;
 //! py_library_check).
 auto py_theory_get(PyObject *type, uint64_t serial, PyObject *obj) -> clingo_theory_t const *;
 
-//! Create the clingo.theory module with its own types and functions (first registration phase).
+//! Create the clingo_funasp.theory module with its own types and functions (first registration phase).
 auto create_theory(PyObject *parent) -> PyObject *;
-//! Store the types of other modules in the state of the clingo.theory module (second registration phase).
+//! Store the types of other modules in the state of the clingo_funasp.theory module (second registration phase).
 auto link_theory(PyObject *mod) -> bool;
 
 } // namespace PyClingo

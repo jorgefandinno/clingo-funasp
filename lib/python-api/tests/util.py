@@ -6,9 +6,9 @@ import sys
 from collections.abc import Callable
 
 import pytest
-from clingo.core import Logger, Message, MessageCode
-from clingo.solve import Model
-from clingo.symbol import Symbol
+from clingo_funasp.core import Logger, Message, MessageCode
+from clingo_funasp.solve import Model
+from clingo_funasp.symbol import Symbol
 
 # WebAssembly platforms like Pyodide support neither threads nor processes.
 WASM = sys.platform in ("emscripten", "wasi")
