@@ -1,7 +1,12 @@
 name: Rebase on upstream
 
-# Rebases the fork commits onto potassco/clingo wip-20 (see rebase.sh), builds
-# and tests the result (clingo C++/Python tests and the funasp test suite), and
+# Rebases the fork commits onto the last commit of potassco/clingo wip-20 that
+# upstream's PyPI workflow (cibw.yml) published successfully (see rebase.sh),
+# instead of the tip of the branch, which might be in the middle of a change.
+# Upstream publishes its work in progress builds to TestPyPI; they count, too.
+# If there is no such commit newer than the current base, nothing is rebased.
+#
+# It builds and tests the result (clingo C++/Python tests and the funasp test suite), and
 # force-pushes the branch only if everything passes. After a successful push,
 # it triggers the PyPI workflow (cibw.yml) to publish the new version.
 #
@@ -75,22 +80,48 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.REBASE_TOKEN || github.token }}
 
+      - name: Find the last published upstream commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git remote add upstream https://github.com/potassco/clingo.git
+          git fetch --no-recurse-submodules upstream wip-20
+
+          # Successful runs, newest first. Commits no longer on the branch
+          # (upstream might force-push) are skipped.
+          SHAS=$(gh api "repos/potassco/clingo/actions/workflows/cibw.yml/runs?branch=wip-20&status=success&per_page=50" \
+            --jq '.workflow_runs[].head_sha')
+          BASE_SHA=
+          for sha in $SHAS; do
+            if git merge-base --is-ancestor "$sha" upstream/wip-20 2>/dev/null; then
+              BASE_SHA=$sha
+              break
+            fi
+          done
+          if [ -z "$BASE_SHA" ]; then
+            echo "No published upstream commit found; keeping the current base." >> "$GITHUB_STEP_SUMMARY"
+            BASE_SHA=$(git merge-base HEAD upstream/wip-20)
+          fi
+          echo "Upstream base: $(git log -1 --format='%h %s' "$BASE_SHA")" | tee -a "$GITHUB_STEP_SUMMARY"
+          # rebase.sh rebases onto the local branch wip-20. If the fork is
+          # already based on this commit or a newer one, it does nothing.
+          git branch -f wip-20 "$BASE_SHA"
+
       - name: Rebase
         id: rebase
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/potassco/clingo.git
 
           OLD_SHA=$(git rev-parse HEAD)
           echo "old_sha=$OLD_SHA" >> "$GITHUB_OUTPUT"
-          ./rebase.sh 2>&1 | tee "$RUNNER_TEMP/rebase.log"
+          FETCH=0 ./rebase.sh 2>&1 | tee "$RUNNER_TEMP/rebase.log"
           NEW_SHA=$(git rev-parse HEAD)
           echo "new_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
 
           if [ "$OLD_SHA" = "$NEW_SHA" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Already up to date with upstream wip-20." >> "$GITHUB_STEP_SUMMARY"
+            echo "Already up to date with the last published upstream commit." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
