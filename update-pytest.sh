@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Rename the `clingo` Python package to $PACKAGE in the stubs, the tests, and
-# the module names hard-coded in the Python bindings.
+# Rename the `clingo` Python package to $PACKAGE in the stubs, the tests
+# (including the scripts run by the application tests), and the module names
+# hard-coded in the Python bindings.
 #
 # This must be idempotent: rebase.sh runs it after every rebase.
 set -euo pipefail
@@ -9,7 +10,7 @@ shopt -s nullglob globstar
 
 PACKAGE=clingo_funasp
 
-FILES=(lib/python-api/tests/**/*.py lib/python-api/stubs/**/*.pyi)
+FILES=(lib/python-api/tests/**/*.py lib/python-api/stubs/**/*.pyi app/tests/*.lp)
 sed -i \
     -e "s/from clingo import/from ${PACKAGE} import/g" \
     -e "s/\bclingo\./${PACKAGE}./g" \
