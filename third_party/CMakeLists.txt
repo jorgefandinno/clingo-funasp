@@ -35,6 +35,15 @@ endif()
 add_subdirectory(clasp)
 set_property(TARGET libclasp PROPERTY POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET libpotassco PROPERTY POSITION_INDEPENDENT_CODE ON)
+# NOTE: solve_algorithms.cpp in clasp's local-fixes branch uses
+# std::exception_ptr without including <exception>, which fails with recent
+# versions of libc++. Remove this once clasp includes the header.
+if(NOT MSVC)
+    set_source_files_properties(
+        "${CMAKE_CURRENT_SOURCE_DIR}/clasp/src/solve_algorithms.cpp"
+        TARGET_DIRECTORY libclasp
+        PROPERTIES COMPILE_OPTIONS "-include;exception")
+endif()
 if(CLINGO_BUILD_TESTS)
     include(Catch)
 endif()
