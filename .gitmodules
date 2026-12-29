@@ -12,7 +12,7 @@
 	url = ../../jothepro/doxygen-awesome-css.git
 [submodule "third_party/clasp"]
 	path = third_party/clasp
-	url = ../../potassco/clasp.git
+	url = ../../rkaminsk/clasp.git
 [submodule "third_party/pytest-cmake"]
 	path = third_party/pytest-cmake
 	url = ../../python-cmake/pytest-cmake.git
