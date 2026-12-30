@@ -8,10 +8,10 @@
 
 namespace PyClingo {
 
-//! Get the `clingo.control.Control` type (new reference).
+//! Get the `clingo_funasp.control.Control` type (new reference).
 auto py_control_type() -> PyObject *;
 
-//! Get the clingo control object of a `clingo.control.Control` object.
+//! Get the clingo control object of a `clingo_funasp.control.Control` object.
 //!
 //! Returns nullptr with a Python error set if the object is not a control
 //! object of the given type, if it is no longer valid, or if it belongs to a
@@ -19,7 +19,7 @@ auto py_control_type() -> PyObject *;
 //! py_library_check).
 auto py_control_get(PyObject *type, uint64_t serial, PyObject *obj) -> clingo_control_t *;
 
-//! Keep the given object alive as long as the `clingo.control.Control` object.
+//! Keep the given object alive as long as the `clingo_funasp.control.Control` object.
 //!
 //! Returns false with a Python error set on failure.
 auto py_control_keep(PyObject *control, PyObject *obj) -> bool;
@@ -29,7 +29,7 @@ enum class ControlRef : uint8_t { share, claim };
 
 //! Begin using a `clingo_control_t` object from Python.
 //!
-//! Returns a new reference to a `clingo.control.Control` object that must be
+//! Returns a new reference to a `clingo_funasp.control.Control` object that must be
 //! passed to `py_control_end` with the same reference type.
 //!
 //! If the reference type is claim, the control must not have a Python owner;
@@ -41,7 +41,7 @@ enum class ControlRef : uint8_t { share, claim };
 //! registered as the control's owner. The `clingo_control_t` object keeps it
 //! alive and invalidates it when it is destroyed.
 //!
-//! The optional logger is the `clingo.core.Logger` object the control was
+//! The optional logger is the `clingo_funasp.core.Logger` object the control was
 //! created with. A newly created object keeps it alive and returns it from its
 //! logger property.
 auto py_control_begin(PyObject *type, PyObject *library, clingo_control_t *ctl, ControlRef ref_type,
@@ -78,9 +78,9 @@ class ControlGuard {
     ControlRef ref_type_;
 };
 
-//! Create the clingo.control module with its own types and functions (first registration phase).
+//! Create the clingo_funasp.control module with its own types and functions (first registration phase).
 auto create_control(PyObject *parent) -> PyObject *;
-//! Store the types of other modules in the state of the clingo.control module (second registration phase).
+//! Store the types of other modules in the state of the clingo_funasp.control module (second registration phase).
 auto link_control(PyObject *mod) -> bool;
 
 } // namespace PyClingo

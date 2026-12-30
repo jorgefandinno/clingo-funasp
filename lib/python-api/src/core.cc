@@ -182,9 +182,9 @@ namespace {
 
 struct CoreModuleState {
     PyObject *message_code_enum{nullptr};
-    //! The clingo.core.Note named tuple.
+    //! The clingo_funasp.core.Note named tuple.
     PyObject *note_type{nullptr};
-    //! The clingo.core.Message named tuple.
+    //! The clingo_funasp.core.Message named tuple.
     PyObject *message_type{nullptr};
     //! The types used by output functions of loggers (see LoggerTypes).
     PyObject *logger_types{nullptr};
@@ -294,7 +294,7 @@ auto check_type(PyObject *type, PyObject *obj, char const *msg) -> bool {
 }
 
 auto import_core_state() -> CoreModuleState * {
-    auto mod = steal(PyImport_ImportModule("clingo.core"));
+    auto mod = steal(PyImport_ImportModule("clingo_funasp.core"));
     if (mod.get() == nullptr) {
         return nullptr;
     }
@@ -310,7 +310,7 @@ auto get_type(PyObject *CoreModuleState::*member) -> PyObject * {
     }
     auto *type = state->*member;
     if (type == nullptr) {
-        PyErr_SetString(PyExc_RuntimeError, "clingo.core module is not initialized");
+        PyErr_SetString(PyExc_RuntimeError, "clingo_funasp.core module is not initialized");
         return nullptr;
     }
     return Py_NewRef(type);
@@ -391,7 +391,7 @@ auto py_text(char const *text, size_t size) -> PyObject * {
     return PyUnicode_DecodeUTF8(text, static_cast<Py_ssize_t>(size), "replace");
 }
 
-//! Convert a C message into a clingo.core.Message.
+//! Convert a C message into a clingo_funasp.core.Message.
 auto py_message_new(PyObject *types, clingo_message_t const *message) -> PyObject * {
     auto notes = std::span{message->notes, message->notes_size};
     auto py_notes = steal(PyTuple_New(static_cast<Py_ssize_t>(notes.size())));
@@ -485,7 +485,7 @@ auto parse_message_code(PyObject *self, PyObject *obj, clingo_message_code_t *co
         return false;
     }
     if (res == 0) {
-        PyErr_SetString(PyExc_TypeError, "code must be a clingo.core.MessageCode");
+        PyErr_SetString(PyExc_TypeError, "code must be a clingo_funasp.core.MessageCode");
         return false;
     }
     return parse_num(obj, code, "code");
@@ -802,7 +802,7 @@ auto py_logger_slots = std::array{
 };
 
 auto py_logger_spec = PyType_Spec{
-    "clingo.core.Logger", sizeof(PyLoggerObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_logger_slots.data(),
+    "clingo_funasp.core.Logger", sizeof(PyLoggerObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_logger_slots.data(),
 };
 
 // library ownership
@@ -1018,7 +1018,7 @@ auto py_library_slots = std::array{
 };
 
 auto py_library_spec = PyType_Spec{
-    "clingo.core.Library", sizeof(PyLibraryObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_library_slots.data(),
+    "clingo_funasp.core.Library", sizeof(PyLibraryObject), 0, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC, py_library_slots.data(),
 };
 
 // Position
@@ -1141,7 +1141,7 @@ auto py_position_slots = std::array{
 };
 
 auto py_position_spec = PyType_Spec{
-    "clingo.core.Position", sizeof(PyPositionObject), 0, Py_TPFLAGS_DEFAULT, py_position_slots.data(),
+    "clingo_funasp.core.Position", sizeof(PyPositionObject), 0, Py_TPFLAGS_DEFAULT, py_position_slots.data(),
 };
 
 // Location
@@ -1169,7 +1169,7 @@ auto py_location_tp_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) ->
     if (state == nullptr) {
         return nullptr;
     }
-    static constexpr char const *msg = "expected clingo.core.Position";
+    static constexpr char const *msg = "expected clingo_funasp.core.Position";
     if (!check_type(state->position_type, begin, msg) || !check_type(state->position_type, end, msg)) {
         return nullptr;
     }
@@ -1263,7 +1263,7 @@ auto py_location_slots = std::array{
 };
 
 auto py_location_spec = PyType_Spec{
-    "clingo.core.Location", sizeof(PyLocationObject), 0, Py_TPFLAGS_DEFAULT, py_location_slots.data(),
+    "clingo_funasp.core.Location", sizeof(PyLocationObject), 0, Py_TPFLAGS_DEFAULT, py_location_slots.data(),
 };
 
 // module
@@ -1326,7 +1326,7 @@ void core_module_free(void *module) {
 
 PyModuleDef core_def = {
     PyModuleDef_HEAD_INIT,
-    "clingo.core",
+    "clingo_funasp.core",
     PyDoc_STR("Core functionality used throughout the clingo package."),
     static_cast<Py_ssize_t>(sizeof(CoreModuleState)),
     core_methods.data(),
@@ -1348,7 +1348,7 @@ auto py_logger_get(PyObject *type, PyObject *logger, clingo_logger_t **out) -> b
         return true;
     }
     auto *state = get_state_from_type(reinterpret_cast<PyTypeObject *>(type));
-    if (state == nullptr || !check_type(state->logger_type, logger, "logger must be a clingo.core.Logger or None")) {
+    if (state == nullptr || !check_type(state->logger_type, logger, "logger must be a clingo_funasp.core.Logger or None")) {
         return false;
     }
     *out = logger_cast(logger)->logger;
@@ -1373,7 +1373,7 @@ auto py_library_check(uint64_t expected, uint64_t actual, char const *what) -> b
     if (expected != 0 && actual != 0 && expected != actual) {
         PyErr_Format(PyExc_ValueError,
                      "%s was created with a different library (objects of different libraries must not be mixed, "
-                     "see clingo.symbol.import_symbol and clingo.ast.import_ast)",
+                     "see clingo_funasp.symbol.import_symbol and clingo_funasp.ast.import_ast)",
                      what);
         return false;
     }
@@ -1381,7 +1381,7 @@ auto py_library_check(uint64_t expected, uint64_t actual, char const *what) -> b
 }
 
 auto py_library_get(PyObject *type, PyObject *obj) -> clingo_lib_t * {
-    if (!check_type(type, obj, "expected clingo.core.Library")) {
+    if (!check_type(type, obj, "expected clingo_funasp.core.Library")) {
         return nullptr;
     }
     return library_get(obj);
@@ -1409,7 +1409,7 @@ auto py_library_attach(PyObject *type, clingo_lib_t *lib) -> PyObject * {
 }
 
 auto py_library_keep(PyObject *type, PyObject *library, PyObject *obj) -> bool {
-    if (!check_type(type, library, "expected clingo.core.Library")) {
+    if (!check_type(type, library, "expected clingo_funasp.core.Library")) {
         return false;
     }
     auto *keep = library_cast(library)->keep;
@@ -1433,7 +1433,7 @@ auto py_location_new(PyObject *type, uint64_t serial, clingo_location_t const *l
 }
 
 auto py_location_get(PyObject *type, uint64_t serial, PyObject *obj) -> clingo_location_t const * {
-    if (!check_type(type, obj, "expected clingo.core.Location") ||
+    if (!check_type(type, obj, "expected clingo_funasp.core.Location") ||
         !py_library_check(serial, location_cast(obj)->serial, "location")) {
         return nullptr;
     }

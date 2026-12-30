@@ -12,10 +12,10 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 import pytest
-from clingo.app import App, AppOptions, Flag, clingo_main
-from clingo.control import Control
-from clingo.core import Library, Logger, MessageCode
-from clingo.solve import Model
+from clingo_funasp.app import App, AppOptions, Flag, clingo_main
+from clingo_funasp.control import Control
+from clingo_funasp.core import Library, Logger, MessageCode
+from clingo_funasp.solve import Model
 from util import MCB, function_logger, needs_processes
 
 # prefix of output lines reporting test events

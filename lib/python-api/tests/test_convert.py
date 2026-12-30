@@ -5,11 +5,11 @@ Unit tests for the --convert option.
 from textwrap import dedent
 
 import pytest
-from clingo.backend import ExternalType
-from clingo.control import Control
-from clingo.core import Library
-from clingo.solve import Model
-from clingo.symbol import Function
+from clingo_funasp.backend import ExternalType
+from clingo_funasp.control import Control
+from clingo_funasp.core import Library
+from clingo_funasp.solve import Model
+from clingo_funasp.symbol import Function
 
 
 def param(value: str, arg_name="ctl") -> pytest.MarkDecorator:

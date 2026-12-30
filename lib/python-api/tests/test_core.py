@@ -1,5 +1,5 @@
 """
-Unit tests for clingo.core module.
+Unit tests for clingo_funasp.core module.
 """
 
 import gc
@@ -7,9 +7,9 @@ import sys
 import weakref
 
 import pytest
-from clingo import ast
-from clingo.control import Control
-from clingo.core import (
+from clingo_funasp import ast
+from clingo_funasp.control import Control
+from clingo_funasp.core import (
     Library,
     Location,
     Logger,
@@ -19,14 +19,14 @@ from clingo.core import (
     Position,
     version,
 )
-from clingo.ground import GroundResult
-from clingo.symbol import Function, Number, Symbol, parse_term
+from clingo_funasp.ground import GroundResult
+from clingo_funasp.symbol import Function, Number, Symbol, parse_term
 from util import needs_cpython_gc, needs_threads
 
 
 class TestCore:
     """
-    Unit tests for clingo.core module.
+    Unit tests for clingo_funasp.core module.
     """
 
     def test_version(self):

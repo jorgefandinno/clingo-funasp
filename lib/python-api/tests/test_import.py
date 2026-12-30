@@ -5,11 +5,11 @@ Unit tests for importing objects into libraries and detecting mixing them.
 import asyncio
 
 import pytest
-from clingo import ast
-from clingo.ast import terms
-from clingo.control import Control
-from clingo.core import Library, Location, Position
-from clingo.symbol import Function, Number, import_symbol, parse_term
+from clingo_funasp import ast
+from clingo_funasp.ast import terms
+from clingo_funasp.control import Control
+from clingo_funasp.core import Library, Location, Position
+from clingo_funasp.symbol import Function, Number, import_symbol, parse_term
 from util import needs_threads
 
 TERM = 'f("x",(1,b),100000000000,-g)'

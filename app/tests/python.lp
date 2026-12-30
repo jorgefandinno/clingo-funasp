@@ -1,6 +1,6 @@
 #script (python)
 import json
-from clingo.symbol import Number
+from clingo_funasp.symbol import Number
 
 def square(lib, x):
     return Number(lib, x.number * x.number)
